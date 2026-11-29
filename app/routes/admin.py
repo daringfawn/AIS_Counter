@@ -196,7 +196,7 @@ def _via(request: Request) -> dict[str, Any]:
     return {"via": "api_key"} if actor is not None and actor.via_api_key else {}
 
 
-class LoginLinkReply(Reply):
+class LoginLinkReply(Reply, kw_only=True):
     """What every route that mints a link answers. login_path is what the
     browser uses (see create_user); login_url is the same link on the address
     the server is configured to be reached at (server.public_url, or a guess
@@ -204,20 +204,20 @@ class LoginLinkReply(Reply):
     The MCP tools put the address the agent reached /mcp at in login_url."""
 
     login_path: Annotated[str, Meta(description="Path of the login link. A credential: treat it like a password.")]
-    login_url: Annotated[str, Meta(description="The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password.")]
+    login_url: Annotated[str, Meta(description="The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link.")] = ""
     expires_in_seconds: Annotated[int, Meta(description="0 when it never expires.")]
     expires_at: Annotated[DateTime | None, Meta(description="null when it never expires.")]
     max_uses: Annotated[int, Meta(description="0 when unlimited.")]
     unlimited: bool
 
 
-def link_reply(credential: str, info: dict, url: str) -> dict[str, Any]:
+def link_reply(credential: str, info: dict, url: str = "") -> dict[str, Any]:
     expires_in = 0
     if info["expires_at"] is not None:
         expires_in = max(0, round((from_iso(info["expires_at"]) - utc_now()).total_seconds()))
     return {
         "login_path": f"/login/{credential}",
-        "login_url": f"{url}/login/{credential}",
+        "login_url": f"{url}/login/{credential}" if url else "",
         "expires_in_seconds": expires_in,
         "expires_at": info["expires_at"],
         "max_uses": info["max_uses"],

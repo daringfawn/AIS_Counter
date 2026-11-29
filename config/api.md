@@ -94,7 +94,7 @@ A link that signs your own account in on a browser or another device. An API key
 | `expires_at` | string (date-time) or null | yes |  | null when it never expires. |
 | `expires_in_seconds` | integer | yes |  | 0 when it never expires. |
 | `login_path` | string | yes |  | Path of the login link. A credential: treat it like a password. |
-| `login_url` | string | yes |  | The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. |
+| `login_url` | string | no |  | The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link. |
 | `max_uses` | integer | yes |  | 0 when unlimited. |
 | `unlimited` | boolean | yes |  |  |
 
@@ -1394,7 +1394,7 @@ Make a new account and its first login link, to hand to the person. role is admi
 | `expires_at` | string (date-time) or null | yes |  | null when it never expires. |
 | `expires_in_seconds` | integer | yes |  | 0 when it never expires. |
 | `login_path` | string | yes |  | Path of the login link. A credential: treat it like a password. |
-| `login_url` | string | yes |  | The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. |
+| `login_url` | string | no |  | The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link. |
 | `max_uses` | integer | yes |  | 0 when unlimited. |
 | `unlimited` | boolean | yes |  |  |
 | `user_id` | integer | yes |  |  |
@@ -1557,7 +1557,7 @@ For someone who lost their device or their link: a fresh login link for their ac
 | `expires_at` | string (date-time) or null | yes |  | null when it never expires. |
 | `expires_in_seconds` | integer | yes |  | 0 when it never expires. |
 | `login_path` | string | yes |  | Path of the login link. A credential: treat it like a password. |
-| `login_url` | string | yes |  | The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. |
+| `login_url` | string | no |  | The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link. |
 | `max_uses` | integer | yes |  | 0 when unlimited. |
 | `unlimited` | boolean | yes |  |  |
 
@@ -2849,7 +2849,7 @@ Only a service account's key, and only once the owner switched on "Sign me in fr
 | `expires_at` | string (date-time) or null | yes |  | null when it never expires. |
 | `expires_in_seconds` | integer | yes |  | 0 when it never expires. |
 | `login_path` | string | yes |  | Path of the login link. A credential: treat it like a password. |
-| `login_url` | string | yes |  | The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. |
+| `login_url` | string | no |  | The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link. |
 | `max_uses` | integer | yes |  | 0 when unlimited. |
 | `unlimited` | boolean | yes |  |  |
 | `user_id` | integer | yes |  | The owner's account id here. |

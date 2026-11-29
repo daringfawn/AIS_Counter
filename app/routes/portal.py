@@ -18,7 +18,7 @@ from app.models import api_keys, portal
 from app.models.users import OwnerRequiredError
 from app.routes.admin import LoginLinkReply, OkReply, link_reply
 from app.routes.api_keys import APIKey, NewAPIKey, api_key_row
-from app.routes.helpers import Refused, act_on_refusals, get_config, get_store
+from app.routes.helpers import Refused, act_on_refusals, get_store
 from app.routes.logs import audit
 
 
@@ -161,4 +161,4 @@ def portal_owner_login_link(request: Request) -> OwnerLoginLink:
     except (portal.OwnerSignInOffError, portal.NotServiceError) as refusal:
         raise Refused(403, str(refusal), code=CODE_FORBIDDEN) from None
     audit(request, KIND_AUTH, "owner login link made for the portal", {"service_id": actor.user.id, "expires_at": info["expires_at"]})
-    return OwnerLoginLink(**link_reply(credential, info, get_config(request).url), user_id=owner_id)
+    return OwnerLoginLink(**link_reply(credential, info), user_id=owner_id)

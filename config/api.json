@@ -2427,7 +2427,7 @@
                       "type": "string"
                     },
                     "login_url": {
-                      "description": "The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password.",
+                      "description": "The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link.",
                       "type": "string"
                     },
                     "max_uses": {
@@ -2442,7 +2442,6 @@
                     "expires_at",
                     "expires_in_seconds",
                     "login_path",
-                    "login_url",
                     "max_uses",
                     "unlimited"
                   ],
@@ -5651,7 +5650,7 @@
                       "type": "string"
                     },
                     "login_url": {
-                      "description": "The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password.",
+                      "description": "The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link.",
                       "type": "string"
                     },
                     "max_uses": {
@@ -5669,7 +5668,6 @@
                     "expires_at",
                     "expires_in_seconds",
                     "login_path",
-                    "login_url",
                     "max_uses",
                     "unlimited",
                     "user_id"
@@ -6340,7 +6338,7 @@
                       "type": "string"
                     },
                     "login_url": {
-                      "description": "The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password.",
+                      "description": "The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link.",
                       "type": "string"
                     },
                     "max_uses": {
@@ -6355,7 +6353,6 @@
                     "expires_at",
                     "expires_in_seconds",
                     "login_path",
-                    "login_url",
                     "max_uses",
                     "unlimited"
                   ],
@@ -22067,7 +22064,7 @@
                       "type": "string"
                     },
                     "login_url": {
-                      "description": "The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password.",
+                      "description": "The same link as a full address, on server.public_url (or a guess from the listen address). A credential: treat it like a password. Empty from the portal-only owner link.",
                       "type": "string"
                     },
                     "max_uses": {
@@ -22086,7 +22083,6 @@
                     "expires_at",
                     "expires_in_seconds",
                     "login_path",
-                    "login_url",
                     "max_uses",
                     "unlimited",
                     "user_id"
