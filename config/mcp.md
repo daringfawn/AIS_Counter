@@ -52,6 +52,7 @@ Every tool POST /mcp offers. Written by scripts/api_docs.sh from the registered 
 | [`label_my_session`](#label_my_session) | [`POST /api/account/sessions/{session_id}/label`](api.md#post-apiaccountsessionssession_idlabel) | any key | Name one of your devices |
 | [`list_my_sessions`](#list_my_sessions) | [`GET /api/account/sessions`](api.md#get-apiaccountsessions) | any key | Your signed-in devices |
 | [`list_team`](#list_team) | [`GET /api/team`](api.md#get-apiteam) | any key | List team |
+| [`mint_api_key`](#mint_api_key) | [`POST /api/keys/self/mint`](api.md#post-apikeysselfmint) | any key | Make a short-lived key for an agent |
 | [`rename_account`](#rename_account) | [`POST /api/account/rename`](api.md#post-apiaccountrename) | any key | Rename your account |
 | [`revoke_my_other_sessions`](#revoke_my_other_sessions) | [`POST /api/account/sessions/revoke-others`](api.md#post-apiaccountsessionsrevoke-others) | any key | Sign out all your devices |
 | [`revoke_my_session`](#revoke_my_session) | [`POST /api/account/sessions/{session_id}/revoke`](api.md#post-apiaccountsessionssession_idrevoke) | any key | Sign out one of your devices |
@@ -871,6 +872,24 @@ People with an active account, a page at a time: id and display name. Use the id
 |---|---|---|---|---|
 | `limit` | integer | no | 1 to 1000; default `200` | Rows to return. Default 200. |
 | `offset` | integer | no | at least 0 | Rows to skip: the next value of the previous page. |
+
+## mint_api_key
+
+Makes an agent key: acts as the same account as the calling key, an hour by default (expires_in_minutes, 1-1440, never past the calling key's expiry), with the calling key's role or a lower one. Use it to call this HTTP API directly, with Authorization: Bearer <credential>, for bulk work, large data or a route that has no MCP tool. It is revoked with the calling key, cannot make agent keys itself, and a key holds at most 5 live ones. Answers the key and its credential (shown only now), the server's base_url, the API reference's address and the address that revokes it.
+
+|  |  |
+|---|---|
+| Route | [`POST /api/keys/self/mint`](api.md#post-apikeysselfmint) |
+| Read only | no |
+| Destructive | no |
+
+**Arguments**
+
+| Field | Type | Required | Limits | Description |
+|---|---|---|---|---|
+| `expires_in_minutes` | integer or null | no | 1 to 1440 | 1-1440 (24 hours). Default 60. Never later than the calling key's own expiry. |
+| `name` | string | no | at most 80 characters | A label for the key list. Default: Agent key. |
+| `role` | string | no | one of `admin`, `user`, `viewer` | Default: the calling key's role. May be lower, never higher. |
 
 ## rename_account
 
@@ -2196,6 +2215,7 @@ Routes an API key may call that have no tool, and why.
 | [`POST /api/bulk/ais/batches/reset`](api.md#post-apibulkaisbatchesreset) | Resetting many batches at once, all results included, is kept out of agents' reach on purpose. |
 | [`POST /api/bulk/ais/trash/purge`](api.md#post-apibulkaistrashpurge) | Deleting for good is kept out of agents' reach on purpose. |
 | [`POST /api/bulk/ais/trash/restore`](api.md#post-apibulkaistrashrestore) | The trash only holds what the Batches screen deleted, which agents cannot do. |
+| [`POST /api/keys/self/revoke`](api.md#post-apikeysselfrevoke) | Revokes the calling key: over MCP it would end the connection's own key. |
 | [`POST /api/keys/self/rotate`](api.md#post-apikeysselfrotate) | Makes an API key's credential, which no MCP tool does. |
 | [`POST /api/logout`](api.md#post-apilogout) | Ends a browser session; a key has none to end. |
 | [`POST /api/logs/events`](api.md#post-apilogsevents) | The browser's own activity reports (track.js), not an action. |

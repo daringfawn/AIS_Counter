@@ -51,6 +51,7 @@ from app.routes import (
     api_docs_md,
     api_keys,
     auth,
+    brand,
     invite_links,
     jobs,
     join,
@@ -150,6 +151,7 @@ MODULES = [
     api_docs_md,
     api_keys,
     auth,
+    brand,
     invite_links,
     jobs,
     join,
@@ -309,6 +311,9 @@ def build_routes(
     if live_reload is not None:
         routes.append(Route("/api/live", live_reload.endpoint))
     return routes + [
+        # The icons, the manifest and /js/brand.js, worked out from app.name,
+        # app.accent and app.initials (app/routes/brand.py).
+        *brand.routes(static_server.root),
         # Any other /api/ path is a JSON 404, never the app page.
         Route("/api/{rest:path}", meta.unknown_api),
         # Catch-all static serving. Must stay last -- it matches every
