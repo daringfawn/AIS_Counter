@@ -1,7 +1,7 @@
 # Written by the skill that scaffolded this app; `webserver-upgrade` reads and
 # updates it. Commit it: it is how an update knows where this app started.
 skill: python-webserver
-commit: 6111608074bef06d683e9fb308ba2724d0dec4c7
+commit: 4654b86258d2b1b696eae992e72892673576f3b3
 project_name: "AIS Counter"
 slug: ais-counter
 port: 24005
