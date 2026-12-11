@@ -32,6 +32,7 @@ from app.analysis import auto_params as ap
 from app.analysis import auto_runner, compare, local, matlab, matlab_bundle, pairing, report, zlength
 from app.analysis import channels as views
 from app.analysis.auto_runner import AutoRuns
+from app.analysis.scopes import Scope
 from app.analysis.images import ImageError
 from app.analysis.service import Library, NotStored
 from app.core.middleware import from_this_computer
@@ -47,8 +48,14 @@ UPLOAD_CHUNK = 1024 * 1024
 MAX_IMPORT_SHAS = 200_000
 
 
+def _scope(request: Request) -> Scope:
+    """The AIS state of the request's own instance (app/analysis/scopes.py):
+    its stored images, live activity, auto runs and MATLAB runs."""
+    return request.app.state.ais.get(get_store(request))
+
+
 def _library(request: Request) -> Library:
-    return request.app.state.ais
+    return _scope(request).library
 
 
 def _user_id(request: Request) -> int:
@@ -639,7 +646,7 @@ def _batch_json(request: Request, batch: dict[str, Any]) -> dict[str, Any]:
 
 
 def _activity(request: Request) -> batches.Activity:
-    return request.app.state.ais_activity
+    return _scope(request).activity
 
 
 @route(
@@ -1300,7 +1307,7 @@ async def batch_report(request: Request, req: S.BatchReportRequest) -> S.BatchRe
 
 
 def _runs(request: Request) -> AutoRuns:
-    return request.app.state.ais_runs
+    return _scope(request).runs
 
 
 @route(
@@ -2211,7 +2218,7 @@ async def local_status(request: Request) -> S.LocalStatusReply:
     helper_on = bool(cfg.matlab_helper and cfg.api_keys_enabled)
     return JSONResponse({"enabled": enabled, "platform": local.platform(), "matlab": found,
                          "helper_enabled": helper_on,
-                         "helper": helper_on and request.app.state.matlab_jobs.live(actor.user.id)})
+                         "helper": helper_on and _scope(request).matlab.live(actor.user.id)})
 
 
 async def _local_body(request: Request) -> tuple[dict[str, Any] | None, Response | None]:
@@ -2504,7 +2511,8 @@ async def local_matlab(request: Request, req: S.LocalMatlabRequest) -> S.LocalMa
     user = _user_id(request)
     try:
         processed_tiff, raw_tiff = await run(library.matlab_pair, job.processed, job.raw)
-        stem = await run(matlab.stage, cfg.storage_dir / "ais-matlab" / str(int(user)), job.cell, processed_tiff, raw_tiff)
+        # Under the instance's own storage: account ids repeat across instances.
+        stem = await run(matlab.stage, get_store(request).storage_dir / "ais-matlab" / str(int(user)), job.cell, processed_tiff, raw_tiff)
         await run(matlab.launch, binary, job.mode, stem, job.threshold, job.clicks, job.settings)
     except ImageError as exc:
         return bad_request(str(exc))

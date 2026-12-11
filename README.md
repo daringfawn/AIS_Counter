@@ -48,14 +48,18 @@ bar.
 
 On a fresh clone, `cp config/config.example.yaml config/config.yaml` and set a
 `secret_key` (or let `docker/run.sh` generate one). State lives in
-`~/.config/ais-counter/`. `server.secure_cookies` is `false` for plain-http
+`~/.config/ais-counter/`: `control.db` (the owner and the list of instances)
+and `instances/<id>/` for each instance, with its own `app.db`, `storage/`
+and `logs/`. An instance is a closed world: its own accounts, batches and
+images (the owner manages them on the Instances screen). `manage paths` says
+where each is. `server.secure_cookies` is `false` for plain-http
 localhost; set it to `true` behind https.
 
 ### Backups
 
 ```bash
 ./backup.sh init              # restic password (config/restic.password) + repository
-./backup.sh                   # snapshot now: database, config.yaml, every image
+./backup.sh                   # snapshot now: every database, config.yaml, every image
 ./backup.sh schedule daily    # launchd job at restic.schedule_hour (Linux: crontab line)
 ./backup.sh list
 ./backup.sh export ~/Dropbox  # the whole repository as one .tar, already encrypted
@@ -64,8 +68,8 @@ localhost; set it to `true` behind https.
 
 Settings are the `restic:` section of `config.yaml`. Each snapshot is
 `manage backup-set`: the same contents as `manage backup`, kept as a folder so
-restic stores only what changed (a day's snapshot is roughly the database, not
-the images again). Its database is re-encrypted under a key made for that
+restic stores only what changed (a day's snapshot is roughly the databases, not
+the images again). Its databases are re-encrypted under a key made for that
 snapshot and packed with it, so a snapshot never carries the live
 `secret.key` and can't be used against the running server. A restore moves
 the data onto the key of the server it goes into. The restic password protects
@@ -93,7 +97,8 @@ the start of an AIS gives the original's trace and length. **Enter** accepts,
   (`/ais/<id>-<folder>/<image>`), so a link opens the same image, with its
   traces, for anyone; **Batches** lists them all. A browser-picked folder is
   hashed first (sha-256) and uploads in the background; files live once, by
-  content, in `<app dir>/storage/ais/files/`.
+  content, in the instance's `storage/ais/files/`
+  (`<app dir>/instances/<id>/storage/ais/files/`).
 - **Assignments.** Admins can split a batch among people (the people
   button in **Batches**): one slider per person, reset to an even split
   whenever someone is added or removed, always totalling 100 %. Each person
@@ -252,7 +257,7 @@ the start of an AIS gives the original's trace and length. **Enter** accepts,
   zoom pause and the click `ginput` replaced; the final key is still yours).
   MATLAB starts with `-desktop`, so it stays open with the results. A `.czi`
   is written out as the TIFF pair it is traced from (its processed AIS channel
-  and the raw AIS channel). Files are copied into `<app dir>/storage/ais-matlab/` first (last 20 runs kept), the
+  and the raw AIS channel). Files are copied into the instance's `storage/ais-matlab/` first (last 20 runs kept), the
   command window is logged there, and `server.matlab` picks the MATLAB.
   There are three ways to reach a MATLAB:
   - **On the server itself**: admins in a browser on that computer, with the
@@ -387,7 +392,9 @@ the store (where they live by sha-256) into `exports/<id>-<name>/` (or
 `--out DIR`), under their original names and subfolders. Batches are named
 as in **Batches** or by id; with no arguments it lists them. A re-run only
 copies what is missing; files the server no longer has are listed and the
-exit code is 1.
+exit code is 1. It reads one instance: the only one, or the one `--instance`
+names (id or name, from `scripts/run.sh manage list-instances`), and so does
+`scripts/export_ground_truth.py` below.
 
 ```bash
 .venv/bin/python scripts/export_batches.py

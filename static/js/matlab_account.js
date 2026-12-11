@@ -2,12 +2,14 @@
 // computer (written into their replay zips, app/analysis/matlab_bundle.py), and
 // connecting the helper (helper/, app/routes/ais_matlab.py).
 //
-// For a browser session only: the server refuses these from an API key.
+// For a browser session inside an instance only: the server refuses these
+// from an API key, and control reaches none of them.
 const MatlabAccount = {
   ready: false,
 
   init( me ) {
-    if ( me.auth !== "session" ) return;
+    // The owner's control session holds no instance, so no MATLAB runs.
+    if ( me.auth !== "session" || me.scope === "c" ) return;
     this.ready = true;
     Dom.show( Dom.get( "matlab-panel" ) , true );
     Dom.get( "matlab-path" ).value = me.matlab_path || "";

@@ -5,9 +5,12 @@ folder, under their original names.
     .venv/bin/python scripts/export_batches.py C4 C5           by name (or id)
     .venv/bin/python scripts/export_batches.py --all [--archived]
     ... --out DIR                                               default ./exports
+    ... --instance ID                                           with several instances
 
-Reads the app's database (read-only) through config/config.yaml. Uploaded
-files are stored once, by content (<storage>/ais/files/<sha256>.tif or .czi);
+Reads one instance's database (read-only) through config/config.yaml: the
+only one, or the one --instance names (scripts/instance_db.py). Uploaded
+files are stored once per instance, by content
+(instances/<id>/storage/ais/files/<sha256>.tif or .czi);
 this puts each batch back together as DIR/<id>-<name>/, with the subfolders
 the batch was opened with. A file already there with the right size is left
 alone, so a re-run only copies what is missing. An Open-path batch's files
@@ -26,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.core import config, db  # noqa: E402
+import instance_db  # noqa: E402  (scripts/instance_db.py, beside this file)
 
 
 def real_files(image: dict) -> list[dict]:
@@ -108,17 +112,19 @@ def main() -> None:
     ap.add_argument("-o", "--out", default="exports", help="folder to export into (default: ./exports)")
     ap.add_argument("--all", action="store_true", help="every batch that is not archived")
     ap.add_argument("--archived", action="store_true", help="with --all, archived batches too")
+    instance_db.add_argument(ap)
     args = ap.parse_args()
 
     cfg = config.load()
-    store = db.Store(cfg.database_path, cfg.secret_key, cfg.encrypt_at_rest)
+    opened = instance_db.open_instance(cfg, args.instance)
+    store, storage = opened.store, opened.storage_dir
     batches = sorted((b for _, b in store.all(db.BUCKET_AIS_BATCHES)), key=lambda b: b["id"])
 
     if not args.batches and not args.all:
         print(f"{'id':>4}  {'files':>5}  {'stored':>6}  name")
         for b in batches:
             files = {f["rel"]: f for im in b["images"] for f in real_files(im)}.values()
-            stored = sum(1 for f in files if source(cfg.storage_dir, f))
+            stored = sum(1 for f in files if source(storage, f))
             flag = "  (archived)" if b.get("archived_at") else ""
             print(f"{b['id']:>4}  {len(files):>5}  {stored:>6}  {b['name']}{flag}")
         print("\nexport with: scripts/export_batches.py NAME ... [--out DIR]  (or --all)")
@@ -130,7 +136,7 @@ def main() -> None:
     out = Path(args.out).expanduser()
     failed = False
     for b in chosen:
-        copied, kept, missing = export(b, cfg.storage_dir, out)
+        copied, kept, missing = export(b, storage, out)
         print(f"{folder_name(b)}: {copied} copied, {kept} already there"
               + (f", {len(missing)} missing" if missing else ""))
         for rel in missing:

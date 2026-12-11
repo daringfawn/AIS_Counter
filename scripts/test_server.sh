@@ -12,9 +12,10 @@
 #
 # .test-server/config/config.yaml is a copy of config/config.yaml with its own
 # port, cookie name and app_dir (.test-server/data), and the static files read
-# from this checkout. The snapshot is the database (SQLite's backup, safe while
-# your server runs) and storage (a copy-on-write clone on APFS, so it costs no
-# space until something changes). Nothing here touches your own data.
+# from this checkout. The snapshot is control.db and each instance's database
+# (SQLite's backup, safe while your server runs) and storage (a copy-on-write
+# clone on APFS, so it costs no space until something changes). Nothing here
+# touches your own data.
 set -euo pipefail
 cd "$( dirname "${BASH_SOURCE[0]}" )/.."
 ROOT="$PWD"
@@ -48,21 +49,46 @@ make_config() {
   install -m 600 "$ROOT/config/secret.key" "$HERE/config/secret.key"
 }
 
-snapshot() {
-  local live
-  live="$( live_app_dir )"
-  [ -n "$live" ] && [ -f "$live/app.db" ] || { echo "can't find your app dir (manage paths)" >&2; exit 1; }
-  rm -rf "$HERE/data"
-  mkdir -p "$HERE/data"
-  "$VENV/bin/python" - "$live/app.db" "$HERE/data/app.db" <<'EOF'
+copy_db() {
+  # SQLite's own backup: a consistent copy even while your server writes.
+  "$VENV/bin/python" - "$1" "$2" <<'EOF'
 import sqlite3, sys
 src, dst = sqlite3.connect(sys.argv[1]), sqlite3.connect(sys.argv[2])
 src.backup(dst)
 dst.close(); src.close()
 EOF
-  chmod 600 "$HERE/data/app.db"
-  if [ -d "$live/storage" ]; then
-    cp -cR "$live/storage" "$HERE/data/storage" 2>/dev/null || cp -R "$live/storage" "$HERE/data/storage"
+  chmod 600 "$2"
+}
+
+copy_storage() {
+  if [ -d "$1" ]; then
+    cp -cR "$1" "$2" 2>/dev/null || cp -R "$1" "$2"
+  fi
+}
+
+snapshot() {
+  local live dir iid
+  live="$( live_app_dir )"
+  [ -n "$live" ] && { [ -f "$live/control.db" ] || [ -f "$live/app.db" ]; } || { echo "can't find your app dir (manage paths)" >&2; exit 1; }
+  rm -rf "$HERE/data"
+  mkdir -p "$HERE/data"
+  if [ -f "$live/control.db" ]; then
+    # control.db (the owner and the instance registry) and every instance's
+    # app.db and storage/. Each instance's own logs stay behind.
+    copy_db "$live/control.db" "$HERE/data/control.db"
+    for dir in "$live"/instances/*/; do
+      iid="$( basename "$dir" )"
+      [ -f "$dir/app.db" ] || continue
+      mkdir -p "$HERE/data/instances/$iid"
+      chmod 700 "$HERE/data/instances" "$HERE/data/instances/$iid"
+      copy_db "$dir/app.db" "$HERE/data/instances/$iid/app.db"
+      copy_storage "$dir/storage" "$HERE/data/instances/$iid/storage"
+    done
+  else
+    # A server from before instances: the test server moves this into an
+    # instance on its first start, as yours will.
+    copy_db "$live/app.db" "$HERE/data/app.db"
+    copy_storage "$live/storage" "$HERE/data/storage"
   fi
   echo "snapshot of $live in $HERE/data"
 }
@@ -76,7 +102,7 @@ case "${1:-}" in
   setup)
     make_venv
     make_config
-    [ -f "$HERE/data/app.db" ] || snapshot
+    [ -f "$HERE/data/control.db" ] || [ -f "$HERE/data/app.db" ] || snapshot
     echo "ready: scripts/test_server.sh run  (http://localhost:$TEST_PORT)"
     ;;
   refresh) snapshot ;;

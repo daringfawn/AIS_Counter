@@ -59,7 +59,9 @@ TARGETS = {
 
 
 def _jobs(request: Request) -> Jobs:
-    return request.app.state.matlab_jobs
+    """The MATLAB runs of the request's own instance: account ids repeat
+    across instances, so each has its own (app/analysis/scopes.py)."""
+    return request.app.state.ais.get(get_store(request)).matlab
 
 
 @route(

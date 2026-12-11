@@ -14,9 +14,10 @@
 #                                     letting the script work it out
 #   --yes                             restore without asking first
 #
-# Each snapshot is what `manage backup` puts in a .tar.gz -- the database,
-# config.yaml and storage (every image) -- kept as a folder so restic stores
-# only what changed since the last one. The database in it is re-encrypted
+# Each snapshot is what `manage backup` puts in a .tar.gz -- control.db (the
+# owner and the instance registry), every instance's database and storage
+# (every image), and config.yaml -- kept as a folder so restic stores only
+# what changed since the last one. The databases in it are re-encrypted
 # under a key made for that snapshot alone and packed beside it, so a
 # snapshot, or an export of the whole repository, never holds the live
 # server's secret.key and cannot be used to read or sign in to it. What
@@ -244,8 +245,8 @@ command_run() {
   fi
   printf '%s\n' "$output" | grep -v '^staged: ' | sed 's/^/  /'
 
-  if [ ! -r "${stage}/deployment/app.db" ]; then
-    die "cannot read ${stage}/deployment/app.db as $( id -un ) -- on Linux the container's files belong to its own user; run ./backup.sh with sudo"
+  if [ ! -r "${stage}/deployment/control.db" ]; then
+    die "cannot read ${stage}/deployment/control.db as $( id -un ) -- on Linux the container's files belong to its own user; run ./backup.sh with sudo"
   fi
 
   # Relative paths from inside the set, so every snapshot has the same two
@@ -302,16 +303,25 @@ command_restore() {
   deployment="$( dirname "$manifest" )"
   sed -n 's/^ *"created_at": "\(.*\)",$/  made at   \1/p; s/^ *"key_fingerprint": "\(.*\)",$/  its key   \1/p' "$manifest"
 
-  local members=( manifest.json app.db config.yaml secret.key )
-  [ -d "${deployment}/storage" ] && members+=( storage )
+  local members
+  if [ -f "${deployment}/control.db" ]; then
+    # control.db and instances/<id>/ (app.db and storage/) for each instance.
+    members=( manifest.json control.db config.yaml secret.key )
+    [ -d "${deployment}/instances" ] && members+=( instances )
+  else
+    # A snapshot from before instances: app.db and storage/ at the top. The
+    # server moves them into an instance at its next start.
+    members=( manifest.json app.db config.yaml secret.key )
+    [ -d "${deployment}/storage" ] && members+=( storage )
+  fi
   # COPYFILE_DISABLE: no macOS ._ files, which restore would refuse.
   ( cd "$deployment" && COPYFILE_DISABLE=1 tar -czf "${work}/restore.tar.gz" "${members[@]}" ) \
     || die "could not pack the snapshot (above); nothing was changed"
 
   if [ "$ASSUME_YES" != "true" ]; then
     echo ""
-    echo "This replaces the ${MODE} deployment's database and storage with that snapshot."
-    echo "What is there now is kept beside it (app.db.before-restore-<time>)."
+    echo "This replaces the ${MODE} deployment's databases and storage, every instance's, with that snapshot."
+    echo "What is there now is kept beside it (control.db.before-restore-<time>, instances.before-restore-<time>)."
     if [ "$MODE" = "docker" ]; then
       echo "The container is stopped for the restore and started again."
     else

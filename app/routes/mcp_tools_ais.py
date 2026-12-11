@@ -41,7 +41,7 @@ from app.apidocs.route import declared_of
 from app.mcp.registry import Call, Content, InvalidArguments, Refusal, Registry, Tool
 from app.models import ais as batches
 from app.routes import ais
-from app.routes.helpers import get_config
+from app.routes.helpers import get_config, get_store
 
 # --- argument schemas ---------------------------------------------------------------
 
@@ -455,7 +455,7 @@ STORED_SCHEMA = _schema({"shas": {"type": "array", "items": {"type": "string"}, 
 
 def files_stored(call: Call) -> dict[str, Any]:
     args = _bind(call, STORED_SCHEMA)
-    library = call.request.app.state.ais
+    library = call.request.app.state.ais.get(get_store(call.request)).library
     out = {}
     for sha in args["shas"]:
         try:

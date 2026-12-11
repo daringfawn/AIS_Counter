@@ -20,11 +20,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
-from app.analysis import matlab_jobs
-from app.analysis.auto_runner import AutoRuns
-from app.analysis.service import Library
-from app.models import ais as ais_batches
-from app.core import assets, bootstrap, config, config_live, db, graceful, housekeeping, jobs, language, live_reload, logs, server_lock
+from app.analysis import scopes
+from app.core import assets, bootstrap, config, config_live, graceful, housekeeping, instances, jobs, language, live_reload, logs, server_lock
 from app.core import sse
 from app.core.maintenance import Maintenance
 from app.core.middleware import EXCEPTION_HANDLERS, AppVersion, NoStore, RateLimit, SecurityHeaders
@@ -37,6 +34,15 @@ from app.routes import build_routes
 
 # How often config.yaml is checked for edits made outside the Settings screen.
 CONFIG_POLL_SECONDS = 2
+
+
+def _publish_from_thread(loop: asyncio.AbstractEventLoop, hubs: sse.Hubs, scope: str) -> None:
+    """Hubs.publish from the log's writer thread. A loop already closed means
+    the server is on its way out, and nobody is listening."""
+    try:
+        loop.call_soon_threadsafe(hubs.publish, scope, sse.CHANGED)
+    except RuntimeError:
+        pass
 
 
 async def config_watch(settings: config_live.Holder) -> None:
@@ -52,7 +58,7 @@ async def config_watch(settings: config_live.Holder) -> None:
 
 def build_app(
     settings: config_live.Holder,
-    store: db.Store,
+    manager: instances.Manager,
     lang: language.Language,
     static_server: StaticServer,
     version: str = "dev",
@@ -65,6 +71,9 @@ def build_app(
     # The activity log writes from its own thread; closing it, last, lets the
     # final requests make it to disk.
     logger = logs.Logger(cfg.logs, cfg.secret_key, cfg.encrypt_at_rest)
+    # Each instance's activity log is its own, under its own directory and
+    # root key (spec INST-29); this one is the control log.
+    logger.scoped(logs.instance_scopes(manager, cfg.secret_key))
 
     # A change to config.yaml reaches the activity log's own settings, and is
     # reported on stdout and in the log itself.
@@ -76,14 +85,17 @@ def build_app(
 
     settings.report = report
 
-    registry = jobs.Registry(store, logger)
-    housekeeping.register(registry, store, settings, logger)
-    log_hub = sse.Hub()
+    # Job records live in control.db; the jobs themselves run in every
+    # database (housekeeping.per_scope).
+    registry = jobs.Registry(manager.control, logger)
+    housekeeping.register(registry, manager, settings, logger)
+    # One live-tail hub per scope, so a page hears only its own log.
+    log_hubs = sse.Hubs()
 
     @asynccontextmanager
     async def lifespan(app: Starlette) -> AsyncIterator[None]:
         loop = asyncio.get_running_loop()
-        logger.on_flushed = lambda: sse.publish_from_thread(loop, log_hub, sse.CHANGED)
+        logger.on_flushed = lambda scope: _publish_from_thread(loop, log_hubs, scope)
         logger.start()
         logger.system(logs.LEVEL_INFO, "server started", {"version": version})
         if cfg.secret_migrated:
@@ -97,7 +109,7 @@ def build_app(
             # on_stop). Jobs next, since they write to the log; the log last.
             watcher.cancel()
             await registry.stop()
-            log_hub.close()
+            log_hubs.close()
             logger.on_flushed = None
             logger.system(logs.LEVEL_INFO, "server stopped")
             await run_in_threadpool(logger.close)
@@ -120,30 +132,26 @@ def build_app(
             Middleware(SecurityHeaders, settings=settings),
             Middleware(RequestBodyLimitMiddleware, max_body_size=cfg.body_limit_bytes),
             Middleware(RateLimit, settings=settings, logger=logger),
-            Middleware(LoadActor, store=store, settings=settings),
+            Middleware(LoadActor, manager=manager, settings=settings),
             Middleware(RequestLog, settings=settings, logger=logger),
-            Middleware(Maintenance, store=store, settings=settings),
+            Middleware(Maintenance, settings=settings),
             Middleware(ViewOnly),
         ],
         exception_handlers=EXCEPTION_HANDLERS,
         lifespan=lifespan,
     )
     app.state.settings = settings
-    app.state.store = store
+    # control.db and every instance. There is no app.state.store: a request
+    # reads the one database its credential names (get_store, spec INST-7).
+    app.state.instances = manager
     app.state.logs = logger
     app.state.jobs = registry
-    app.state.log_hub = log_hub
+    app.state.log_hubs = log_hubs
     app.state.language = lang
-    # Files an Open-path batch recorded can be fetched for anyone viewing it,
-    # but only while local folders are allowed at all.
-    resolver = (lambda sha: ais_batches.local_path_for(store, sha)) if cfg.local_folders_enabled else None
-    app.state.ais = Library(cfg.storage_dir, resolver, lambda sha: ais_batches.manifest_for(store, sha))
-    # Auto runs people report on each batch, for the Batches screen.
-    app.state.ais_activity = ais_batches.Activity()
-    # Auto runs the server does itself, for agents and scripts (auto_runner.py).
-    app.state.ais_runs = AutoRuns(app.state.ais, store, app.state.ais_activity)
-    # Runs on their way to someone's MATLAB helper.
-    app.state.matlab_jobs = matlab_jobs.Jobs()
+    # The Process and Batches screens' images, live activity, auto runs and
+    # MATLAB runs, one set per instance (app/analysis/scopes.py): nothing in
+    # memory is shared between instances.
+    app.state.ais = scopes.Scopes(cfg.local_folders_enabled)
     # Reported to MCP clients as serverInfo.version.
     app.state.version = version
     # Reported by /api/me, so ProjectPortal can tell an app behind its template.
@@ -166,16 +174,19 @@ def serve(version: str) -> None:
     # inside the config or state directory. See app/core/assets.py.
     assets.check_static_dir(cfg.static_dir, cfg.config_file.parent, cfg.app_dir, cfg.secret_file, cfg.database_path)
     bundle = assets.resolve(cfg.static_dir, cfg.language_file)
-    store = db.open_store(cfg.database_path, cfg.secret_key, cfg.encrypt_at_rest)
+    # control.db and every instance's database (spec INST-1, INST-3). A
+    # server from before instances is moved into one here, before serving
+    # (INST-40).
+    manager = instances.Manager.open(cfg)
     lang = language.parse(bundle.language_yaml)
     static_server = StaticServer(bundle.static_dir)
 
-    bootstrap.ensure_first_admin(store, cfg, "Admin")
+    bootstrap.ensure_first_admin(manager, cfg, "Owner")
 
     # Tell open pages about a change to the frontend (server.live_reload).
     # See app/core/live_reload.py.
     reload_watcher = live_reload.Watcher(bundle.static_dir) if cfg.live_reloads(version) else None
-    app = build_app(config_live.Holder(cfg), store, lang, static_server, version, reload_watcher)
+    app = build_app(config_live.Holder(cfg), manager, lang, static_server, version, reload_watcher)
 
     print(f"[start] {cfg.project_name} {version} listening on {cfg.listen_address} (secure cookies: {cfg.secure_cookies})")
     print(f"[url]    {cfg.url}  (from {cfg.url_source})")
@@ -204,31 +215,35 @@ def serve(version: str) -> None:
     def stop_waiting() -> None:
         """Before uvicorn waits for connections: it would otherwise wait the
         full 10 seconds for a request that is never going to finish."""
-        app.state.log_hub.close()
+        app.state.log_hubs.close()
         if reload_watcher is not None:
             reload_watcher.close()
 
-    graceful.run(
-        app,
-        on_stop=stop_waiting,
-        host=cfg.host,
-        port=cfg.port,
-        # An empty Server header keeps the response from advertising which
-        # server and version is running -- free reconnaissance otherwise.
-        server_header=False,
-        # Proxy trust is server.trust_proxy, applied by the rate limiter's
-        # client_ip(); uvicorn's own X-Forwarded-For handling would be a
-        # second, differently configured answer to the same question.
-        proxy_headers=False,
-        # Idle keep-alive connections are dropped rather than held until the
-        # process runs out of sockets; in-flight requests get 10s to finish
-        # on shutdown so the database is never left mid-write.
-        timeout_keep_alive=75,
-        timeout_graceful_shutdown=10,
-        lifespan="on",
-        log_level="info",
-        # Every request is in the activity log already, and with logs.echo
-        # on, a one-line summary goes to stdout from there (with the real
-        # client address and who it was); uvicorn's own line would repeat it.
-        access_log=False,
-    )
+    try:
+        graceful.run(
+            app,
+            on_stop=stop_waiting,
+            host=cfg.host,
+            port=cfg.port,
+            # An empty Server header keeps the response from advertising which
+            # server and version is running -- free reconnaissance otherwise.
+            server_header=False,
+            # Proxy trust is server.trust_proxy, applied by the rate limiter's
+            # client_ip(); uvicorn's own X-Forwarded-For handling would be a
+            # second, differently configured answer to the same question.
+            proxy_headers=False,
+            # Idle keep-alive connections are dropped rather than held until the
+            # process runs out of sockets; in-flight requests get 10s to finish
+            # on shutdown so the database is never left mid-write.
+            timeout_keep_alive=75,
+            timeout_graceful_shutdown=10,
+            lifespan="on",
+            log_level="info",
+            # Every request is in the activity log already, and with logs.echo
+            # on, a one-line summary goes to stdout from there (with the real
+            # client address and who it was); uvicorn's own line would repeat it.
+            access_log=False,
+        )
+    finally:
+        # Instance databases still borrowed are let go as they are given back.
+        manager.close()

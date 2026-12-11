@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.analysis import matlab
-from app.core import db, encryption
+from app.core import encryption, instances
 from app.core.db import BUCKET_SESSIONS
 from app.core.static_files import StaticServer
 from app.main import build_app
@@ -29,7 +29,6 @@ NEXT = "/api/ais/matlab/helper/next"
 
 class Harness:
     def __init__(self, tmp_path, matlab_helper=True, api_keys_enabled=True):
-        self.store = db.open_store(tmp_path / "app.db", KEY, False)
         self.holder = real_holder(
             tmp_path, storage_dir=tmp_path / "storage", api_keys_enabled=api_keys_enabled, mcp_enabled=False,
             matlab_helper=matlab_helper, matlab="",
@@ -37,11 +36,19 @@ class Harness:
             trust_proxy=False, trusted_proxies=(), proxy_header="", body_limit_bytes=1048576, cookie_name="s",
             secret_key=KEY, encrypt_at_rest=False, secure_cookies=False, api_key_ttl_seconds=3600)
         self.cfg = self.holder.get()
+        # control.db and one instance, the way the server runs: the accounts,
+        # keys and MATLAB runs here are that instance's.
+        self.manager = instances.Manager.open(self.cfg)
+        self.store, self.release = self.manager.acquire(self.manager.create("Test").iid)
         static = tmp_path / "static"
         static.mkdir()
-        self.app = build_app(self.holder, self.store, {}, StaticServer(static), "test")
-        self.library = self.app.state.ais
+        self.app = build_app(self.holder, self.manager, {}, StaticServer(static), "test")
+        self.library = self.scope().library
         self.users = {}
+
+    def scope(self):
+        """This instance's AIS state (app/analysis/scopes.py)."""
+        return self.app.state.ais.get(self.store)
 
     def set(self, **changes):
         """Change the running config, as an edit to config.yaml would."""
@@ -52,7 +59,7 @@ class Harness:
         user = users.create_user(self.store, name, role)
         if path:
             users.set_matlab_path(self.store, user.id, path)
-        session_id, credential, session = sessions.new_session(user.id, 3600)
+        session_id, credential, session = sessions.new_session(self.store, user.id, 3600)
         self.store.put(BUCKET_SESSIONS, session_id, session.to_record())
         cookie = encryption.xchacha_encrypt_string(encryption.subkey(KEY, encryption.PURPOSE_COOKIE), credential)
         return SimpleNamespace(id=user.id, cookie=f"s={cookie}", csrf=session.csrf_token)
@@ -204,7 +211,7 @@ def test_the_whole_trip(h):
     assert bundle.status == 200 and answer.status == 200
     with zipfile.ZipFile(io.BytesIO(bundle.data)) as archive:
         assert archive.read("c-matlab-replay/matlab_path.txt") == b"/ada/matlab"
-    assert h.app.state.matlab_jobs._jobs == {}
+    assert h.scope().matlab._jobs == {}
 
 
 def test_a_helper_failure_reaches_the_browser(h):

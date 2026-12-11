@@ -1,9 +1,10 @@
 """Write the AIS accepted on a batch's images as a ground-truth file for
 scripts/auto_eval.py and tests/test_auto_eval.py.
 
-    .venv/bin/python scripts/export_ground_truth.py BATCH_ID OUT.json [--skip K] [--images N]
+    .venv/bin/python scripts/export_ground_truth.py BATCH_ID OUT.json [--skip K] [--images N] [--instance ID]
 
-Reads the app's database (read-only) through config/config.yaml. Only the
+Reads one instance's database (read-only) through config/config.yaml: the
+only one, or the one --instance names (scripts/instance_db.py). Only the
 N images after the first K are written (default: every image after them with
 at least one accepted AIS), each with its file path relative to the project
 and every accepted row's trace, clicks and length. The labels are meant to be exhaustive: an
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.core import config, db  # noqa: E402
+import instance_db  # noqa: E402  (scripts/instance_db.py, beside this file)
 
 ROW_KEYS = ("length_um", "start_um", "end_um", "click_x", "click_y", "click2_x", "click2_y", "threshold", "origin")
 
@@ -30,10 +32,11 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("--skip", type=int, default=0, help="leave out the batch's first K images")
     ap.add_argument("--images", type=int, default=0, help="only N images (after the skipped ones)")
+    instance_db.add_argument(ap)
     args = ap.parse_args()
 
     cfg = config.load()
-    store = db.Store(cfg.database_path, cfg.secret_key, cfg.encrypt_at_rest)
+    store = instance_db.open_instance(cfg, args.instance).store
     batch = store.get(db.BUCKET_AIS_BATCHES, args.batch)
     if batch is None:
         sys.exit(f"no batch {args.batch}")
