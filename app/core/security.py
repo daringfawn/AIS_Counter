@@ -54,6 +54,10 @@ class Actor:
     # This request moved the session's end, so the response carries the cookie
     # again. See LoadActor.
     session_extended: bool = False
+    # AIS Counter: a two-part session from before instances, re-sealed with its
+    # scope, sent in place of the cookie it came in. TEMPORARY: remove after
+    # 2027-03-11, when no such session is left.
+    rescoped_cookie: str | None = None
 
     @property
     def is_admin(self) -> bool:
@@ -392,12 +396,16 @@ def _resolve_session(manager: instances.Manager, cfg: Config, cookies: dict[str,
     if loaded is None:
         release()
         return None
+    rescoped = None
     if scope == "":
         note_legacy(manager, "session", credential)
+        # AIS Counter: the same session as a scoped credential, so this browser
+        # stays signed in once two-part credentials are turned off.
+        rescoped = encryption.xchacha_encrypt_string(encryption.subkey(cfg.secret_key, encryption.PURPOSE_COOKIE), _legacy_scope(manager) + "." + credential)
     bound.bind(scope or _legacy_scope(manager), store, release)
     session, user = loaded
     extended = touch_session(store, session, cfg.session_ttl_seconds, cfg.session_max_age_seconds)
-    return Actor(user=user, role=user.role, session=session, session_extended=extended)
+    return Actor(user=user, role=user.role, session=session, session_extended=extended or rescoped is not None, rescoped_cookie=rescoped)
 
 
 def _dummy_sha256(credential: str) -> None:
@@ -650,7 +658,7 @@ class LoadActor:
                 await refusal(scope, receive, send)
                 return
             if actor is not None and actor.session_extended:
-                send = self._sending_cookie(send, request.cookies[cfg.session_cookie_name], actor.session)
+                send = self._sending_cookie(send, actor.rescoped_cookie or request.cookies[cfg.session_cookie_name], actor.session)
             await self.app(scope, receive, send)
         finally:
             bound.release()

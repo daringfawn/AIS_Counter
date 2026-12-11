@@ -328,3 +328,24 @@ class LegacyUseTest(RoutesTestCase):
         status, reply = self.send(owner, "/api/owner/instances/legacy-credentials/end")
         self.assertEqual(status, 200, reply)
         self.assertFalse(used()[1], "a count after they were turned off")
+
+    def test_a_two_part_session_is_rescoped_and_survives_turning_them_off(self) -> None:
+        # AIS Counter: the first request with a two-part session gets the same
+        # session back as a scoped cookie, which keeps working afterwards.
+        owner = self.sign_in(self.control_owner.id, self.control)
+        name = self.holder.get().session_cookie_name
+        self.client.cookies.clear()
+        response = self.client.get("/api/me", headers={"Cookie": self.alice_cookie})
+        self.assertEqual(response.status_code, 200, response.text)
+        rewritten = next((value for key, value in response.headers.multi_items() if key == "set-cookie" and value.startswith(name + "=")), None)
+        self.assertIsNotNone(rewritten, "no rescoped cookie was sent")
+        new_cookie = rewritten.split(";", 1)[0]
+        self.assertNotEqual(new_cookie, self.alice_cookie)
+
+        status, reply = self.send(owner, "/api/owner/instances/legacy-credentials/end")
+        self.assertEqual(status, 200, reply)
+
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get("/api/me", headers={"Cookie": new_cookie}).status_code, 200, "the rescoped cookie stopped working")
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get("/api/me", headers={"Cookie": self.alice_cookie}).status_code, 401, "the two-part cookie still works")
