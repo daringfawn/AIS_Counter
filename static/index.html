@@ -105,6 +105,14 @@
         <span class="badge text-bg-secondary"><i class="bi bi-eye" aria-hidden="true"></i> <span data-i18n="app.view_only_badge"></span></span>
         <span data-i18n="app.view_only_body"></span>
       </p>
+      <!-- Opened through a view link: App.showViewing shows this in place of the
+           banner above. Stop viewing signs the browser out. -->
+      <p id="viewing-banner" class="alert alert-secondary d-flex flex-wrap align-items-center gap-2" role="status" hidden>
+        <span class="badge text-bg-secondary"><i class="bi bi-eye" aria-hidden="true"></i> <span data-i18n="app.viewing_badge"></span></span>
+        <span id="viewing-text"></span>
+        <span id="viewing-label" class="text-body-secondary"></span>
+        <button id="viewing-stop-button" type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-i18n="app.viewing_stop_button"></button>
+      </p>
       <p id="maintenance-banner" class="alert alert-warning" role="status" hidden></p>
       <!-- server.announcement, until dismissed. See App.showAnnouncement. -->
       <div id="announcement-banner" class="alert alert-info alert-dismissible" role="status" hidden>
@@ -176,6 +184,17 @@
         </div>
       </section>
 
+      <!-- What a view link opens. Nothing is spent until the button is pressed
+           -- see renderViewConfirm in app.js. -->
+      <section id="view-confirm" class="card" hidden>
+        <div class="card-body">
+          <h2 class="h4 card-title" data-i18n="view_confirm.heading"></h2>
+          <p data-i18n="view_confirm.body"></p>
+          <p id="view-switch-warning" class="alert alert-warning" hidden></p>
+          <button id="view-confirm-button" class="btn btn-primary" data-i18n="view_confirm.button"></button>
+        </div>
+      </section>
+
       <!-- What an invite link opens: type a name, then either pick yourself
            from "did you mean" or join as someone new. See join.js. -->
       <section id="join" class="card" hidden>
@@ -244,7 +263,7 @@
               </button>
               <!-- Auto mode (static/js/ais_auto.js): every AIS on every image. Its arrow has every
                    Settings > Auto mode setting (the same saved values, data-auto-field) and Start. -->
-              <div class="btn-group ais-focus-hide">
+              <div data-write class="btn-group ais-focus-hide">
                 <button id="ais-auto-start" class="btn btn-outline-primary" type="button" disabled data-i18n-attr="title:ais.auto_start_help">
                   <i class="bi bi-magic" aria-hidden="true"></i> <span data-i18n="ais.auto"></span>
                 </button>
@@ -329,11 +348,11 @@
                   </div>
                 </div>
               </div>
-              <button id="ais-auto-review" class="btn btn-outline-secondary ais-focus-hide" type="button" hidden data-i18n-attr="title:ais.auto_review_help">
+              <button id="ais-auto-review" data-write class="btn btn-outline-secondary ais-focus-hide" type="button" hidden data-i18n-attr="title:ais.auto_review_help">
                 <i class="bi bi-list-check" aria-hidden="true"></i> <span data-i18n="ais.auto_review"></span> <span id="ais-auto-review-count" class="badge text-bg-secondary"></span>
               </button>
               <!-- Measure (static/js/ais_measure.js): each AIS's start to its soma, kept on its row; Manual, or an image without AIS: lines of their own, each saved. -->
-              <div class="btn-group">
+              <div data-write class="btn-group">
                 <button id="ais-measure" class="btn btn-outline-secondary" type="button" data-tool="measure" disabled aria-pressed="false" data-i18n-attr="title:ais.measure_help">
                   <i class="bi bi-rulers" aria-hidden="true"></i> <span data-i18n="ais.measure"></span>
                 </button>
@@ -367,18 +386,18 @@
                   <div id="ais-current-partner" class="small text-body-secondary ais-current-file"></div>
                 </div>
                 <div class="btn-group btn-group-sm" role="group">
-                  <button id="ais-file-open" class="btn btn-outline-secondary" type="button" data-i18n-attr="title:ais.file_open,aria-label:ais.file_open"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></button>
-                  <button id="ais-file-reveal" class="btn btn-outline-secondary" type="button" data-i18n-attr="title:ais.file_reveal,aria-label:ais.file_reveal"><i class="bi bi-folder2-open" aria-hidden="true"></i></button>
+                  <button id="ais-file-open" data-write class="btn btn-outline-secondary" type="button" data-i18n-attr="title:ais.file_open,aria-label:ais.file_open"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></button>
+                  <button id="ais-file-reveal" data-write class="btn btn-outline-secondary" type="button" data-i18n-attr="title:ais.file_reveal,aria-label:ais.file_reveal"><i class="bi bi-folder2-open" aria-hidden="true"></i></button>
                   <button id="ais-file-copy" class="btn btn-outline-secondary" type="button" data-i18n-attr="title:ais.file_copy,aria-label:ais.file_copy"><i class="bi bi-clipboard" aria-hidden="true"></i></button>
                   <button id="ais-file-link" class="btn btn-outline-secondary" type="button" data-i18n-attr="title:ais.file_link,aria-label:ais.file_link"><i class="bi bi-link-45deg" aria-hidden="true"></i></button>
-                  <div class="btn-group btn-group-sm" role="group" id="ais-matlab-group" hidden>
+                  <div class="btn-group btn-group-sm" role="group" id="ais-matlab-group" data-write hidden>
                     <button id="ais-matlab-menu" class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-i18n-attr="title:ais.matlab,aria-label:ais.matlab"><i class="bi bi-window-stack" aria-hidden="true"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end">
                       <li><button class="dropdown-item" type="button" data-matlab="open"><i class="bi bi-file-earmark-code me-2" aria-hidden="true"></i><span data-i18n="ais.matlab_open"></span></button></li>
                       <li><button class="dropdown-item" type="button" data-matlab="run"><i class="bi bi-play me-2" aria-hidden="true"></i><span data-i18n="ais.matlab_run"></span></button></li>
                     </ul>
                   </div>
-                  <button id="ais-file-done" class="btn btn-outline-secondary" type="button" data-i18n-attr="title:ais.file_done,aria-label:ais.file_done" aria-pressed="false"><i class="bi bi-check2-circle" aria-hidden="true"></i></button>
+                  <button id="ais-file-done" data-write class="btn btn-outline-secondary" type="button" data-i18n-attr="title:ais.file_done,aria-label:ais.file_done" aria-pressed="false"><i class="bi bi-check2-circle" aria-hidden="true"></i></button>
                 </div>
                 <div class="ais-progress">
                   <span id="ais-upload-status" class="small text-body-secondary"></span>
@@ -400,8 +419,8 @@
                   <button id="ais-zoom-out" class="btn btn-dark" type="button" data-i18n-attr="title:ais.zoom_out,aria-label:ais.zoom_out"><i class="bi bi-zoom-out" aria-hidden="true"></i></button>
                   <button id="ais-view-lock" class="btn btn-dark" type="button" data-i18n-attr="title:ais.view_lock,aria-label:ais.view_lock" aria-pressed="false"><i class="bi bi-unlock" aria-hidden="true"></i></button>
                   <button id="ais-view-reset" class="btn btn-dark" type="button" data-i18n-attr="title:ais.view_reset,aria-label:ais.view_reset"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button>
-                  <button id="ais-undo" class="btn btn-dark" type="button" data-i18n-attr="title:ais.undo,aria-label:ais.undo" disabled><i class="bi bi-arrow-90deg-left" aria-hidden="true"></i></button>
-                  <button id="ais-redo" class="btn btn-dark" type="button" data-i18n-attr="title:ais.redo,aria-label:ais.redo" disabled><i class="bi bi-arrow-90deg-right" aria-hidden="true"></i></button>
+                  <button id="ais-undo" data-write class="btn btn-dark" type="button" data-i18n-attr="title:ais.undo,aria-label:ais.undo" disabled><i class="bi bi-arrow-90deg-left" aria-hidden="true"></i></button>
+                  <button id="ais-redo" data-write class="btn btn-dark" type="button" data-i18n-attr="title:ais.redo,aria-label:ais.redo" disabled><i class="bi bi-arrow-90deg-right" aria-hidden="true"></i></button>
                   <!-- Brightness (gamma on the preview only; the trace is unaffected). -->
                   <div class="btn-group btn-group-sm dropstart ais-brightness" role="group">
                     <button id="ais-brightness" class="btn btn-dark" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-i18n-attr="title:ais.brightness,aria-label:ais.brightness"><i class="bi bi-brightness-high" aria-hidden="true"></i></button>
@@ -420,7 +439,7 @@
                   <input id="ais-z-slider" class="form-range" type="range" min="0" max="0" step="1" value="0" data-i18n-attr="aria-label:ais.z_slider" />
                 </div>
                 <!-- What a click on the image does (Ais.setTool): trace a new AIS, edit one, delete one, or measure (ais_measure.js). Each stays on until another is picked. -->
-                <div class="ais-tools btn-group btn-group-sm" role="group" data-i18n-attr="aria-label:ais.tools">
+                <div class="ais-tools btn-group btn-group-sm" role="group" data-write data-i18n-attr="aria-label:ais.tools">
                   <button class="btn btn-dark" type="button" data-tool="trace" data-i18n-attr="title:ais.tool_trace,aria-label:ais.tool_trace" aria-pressed="true"><i class="bi bi-crosshair" aria-hidden="true"></i></button>
                   <button class="btn btn-dark" type="button" data-tool="edit" data-i18n-attr="title:ais.tool_edit,aria-label:ais.tool_edit" aria-pressed="false"><i class="bi bi-pencil" aria-hidden="true"></i></button>
                   <button class="btn btn-dark" type="button" data-tool="delete" data-i18n-attr="title:ais.tool_delete,aria-label:ais.tool_delete" aria-pressed="false"><i class="bi bi-eraser" aria-hidden="true"></i></button>
@@ -534,10 +553,10 @@
                   <div id="ais-profile" class="ais-profile"></div>
                   <ul id="ais-notes" class="small text-body-secondary ps-3"></ul>
                   <div class="row-actions">
-                    <button id="ais-accept" class="btn btn-primary btn-sm" type="button"><i class="bi bi-check-lg" aria-hidden="true"></i> <span data-i18n="ais.accept"></span></button>
-                    <button id="ais-reject" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-x-lg" aria-hidden="true"></i> <span data-i18n="ais.reject"></span></button>
-                    <button id="ais-replay" class="btn btn-outline-secondary btn-sm" type="button" hidden data-i18n-attr="title:ais.replay_help"><i class="bi bi-window-stack" aria-hidden="true"></i> <span data-i18n="ais.replay"></span></button>
-                    <button id="ais-replay-download" class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:ais.replay_download_help"><i class="bi bi-file-earmark-zip" aria-hidden="true"></i> <span data-i18n="ais.replay_download"></span></button>
+                    <button id="ais-accept" data-write class="btn btn-primary btn-sm" type="button"><i class="bi bi-check-lg" aria-hidden="true"></i> <span data-i18n="ais.accept"></span></button>
+                    <button id="ais-reject" data-write class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-x-lg" aria-hidden="true"></i> <span data-i18n="ais.reject"></span></button>
+                    <button id="ais-replay" data-write class="btn btn-outline-secondary btn-sm" type="button" hidden data-i18n-attr="title:ais.replay_help"><i class="bi bi-window-stack" aria-hidden="true"></i> <span data-i18n="ais.replay"></span></button>
+                    <button id="ais-replay-download" data-write class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:ais.replay_download_help"><i class="bi bi-file-earmark-zip" aria-hidden="true"></i> <span data-i18n="ais.replay_download"></span></button>
                   </div>
                 </div>
               </div>
@@ -561,7 +580,7 @@
                     <li id="ais-export-measurements-item" hidden><button id="ais-export-measurements" class="dropdown-item" type="button"><i class="bi bi-rulers me-2" aria-hidden="true"></i><span data-i18n="ais.export_measurements"></span></button></li>
                   </ul>
                 </div>
-                <button id="ais-clear" class="btn btn-outline-danger btn-sm" type="button" data-i18n="ais.clear"></button>
+                <button id="ais-clear" data-write class="btn btn-outline-danger btn-sm" type="button" data-i18n="ais.clear"></button>
               </div>
               <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0 small" id="ais-table">
@@ -602,26 +621,26 @@
                 <li><button class="dropdown-item" type="button" data-export-all="zip"><i class="bi bi-file-earmark-zip me-2" aria-hidden="true"></i><span data-i18n="batches.export_zip"></span></button></li>
               </ul>
             </div>
-            <button id="batches-compare" class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:compare.button_help" hidden disabled>
+            <button id="batches-compare" data-write class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:compare.button_help" hidden disabled>
               <i class="bi bi-bar-chart-line" aria-hidden="true"></i> <span id="batches-compare-label"></span>
             </button>
             <!-- Admins: the team's folders (static/js/batch_folders.js). -->
-            <button id="batches-move-selected" class="btn btn-outline-secondary btn-sm" type="button" hidden>
+            <button id="batches-move-selected" data-write class="btn btn-outline-secondary btn-sm" type="button" hidden>
               <i class="bi bi-folder-symlink" aria-hidden="true"></i> <span id="batches-move-selected-label"></span>
             </button>
-            <button id="batches-new-folder" class="btn btn-outline-secondary btn-sm" type="button" hidden>
+            <button id="batches-new-folder" data-write class="btn btn-outline-secondary btn-sm" type="button" hidden>
               <i class="bi bi-folder-plus" aria-hidden="true"></i> <span data-i18n="batches.folder_new"></span>
             </button>
             <!-- What was deleted, to put back (static/js/trash.js). -->
             <button id="batches-trash" class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:trash.button_help">
               <i class="bi bi-trash3" aria-hidden="true"></i> <span data-i18n="trash.button"></span>
             </button>
-            <button id="batches-import" class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:batches.import_help" hidden>
+            <button id="batches-import" data-write class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:batches.import_help" hidden>
               <i class="bi bi-upload" aria-hidden="true"></i> <span data-i18n="batches.import"></span>
             </button>
-            <button id="batches-new" class="btn btn-primary btn-sm" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> <span data-i18n="batches.new"></span></button>
+            <button id="batches-new" data-write class="btn btn-primary btn-sm" type="button"><i class="bi bi-plus-lg" aria-hidden="true"></i> <span data-i18n="batches.new"></span></button>
           </div>
-          <form id="batches-new-form" class="card card-body mb-3" autocomplete="off" hidden>
+          <form id="batches-new-form" data-write class="card card-body mb-3" autocomplete="off" hidden>
             <label for="batches-new-name" class="form-label small" data-i18n="batches.new_name"></label>
             <input id="batches-new-name" class="form-control" maxlength="200" required />
             <div class="d-flex flex-wrap gap-2 mt-2">
@@ -1018,7 +1037,7 @@
                     <button class="btn btn-outline-secondary" type="button" data-images-mode="grid" data-i18n-attr="title:ais.view_grid,aria-label:ais.view_grid"><i class="bi bi-grid-3x2-gap"></i></button>
                     <button class="btn btn-outline-secondary" type="button" data-images-mode="list" data-i18n-attr="title:ais.view_list,aria-label:ais.view_list"><i class="bi bi-list-ul"></i></button>
                   </div>
-                  <button id="ais-images-channels" class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:channels.edit_hint"><i class="bi bi-palette me-1"></i><span data-i18n="channels.edit"></span></button>
+                  <button id="ais-images-channels" data-write class="btn btn-outline-secondary btn-sm" type="button" data-i18n-attr="title:channels.edit_hint"><i class="bi bi-palette me-1"></i><span data-i18n="channels.edit"></span></button>
                   <button id="ais-images-all" class="btn btn-outline-secondary btn-sm" type="button" data-i18n="ais.select_all"></button>
                   <button id="ais-images-none" class="btn btn-outline-secondary btn-sm" type="button" data-i18n="ais.select_none"></button>
                   <button type="button" class="btn-close" data-bs-dismiss="modal" data-i18n-attr="aria-label:nav.close"></button>
@@ -1119,7 +1138,7 @@
                Any signed-in user may mint one; see Api.createMyLoginLink.
                A viewer may not, so the whole card is a write. The owner seat
                has none of its own, so app.js hides it there. -->
-          <section id="my-link-panel" class="card" data-write>
+          <section id="my-link-panel" class="card" data-write data-sign-in>
             <div class="card-body">
               <h3 class="card-title" data-i18n="account.device_heading"></h3>
               <p class="text-body-secondary" data-i18n="account.device_description"></p>
@@ -1144,7 +1163,7 @@
 
           <!-- Where this person's own MATLAB is, and the helper that opens it.
                Offered to browser sessions; see static/js/matlab_account.js. -->
-          <section class="card" id="matlab-panel" hidden>
+          <section class="card" id="matlab-panel" data-write hidden>
             <div class="card-body">
               <h3 class="card-title" data-i18n="matlab.heading"></h3>
               <p class="text-body-secondary" data-i18n="matlab.description"></p>
@@ -1181,7 +1200,7 @@
           </section>
 
           <!-- Only while the owner has auth.passwords on; see password.js. -->
-          <section class="card" id="password-panel" data-path="/account/password" data-write hidden>
+          <section class="card" id="password-panel" data-path="/account/password" data-write data-sign-in hidden>
             <div class="card-body">
               <h3 class="card-title" data-i18n="password.heading"></h3>
               <p class="text-body-secondary" data-i18n="password.description"></p>
@@ -1215,7 +1234,7 @@
           </section>
 
           <!-- Only for non-admin accounts; see pin.js. -->
-          <section class="card" id="pin-panel" data-path="/account/pin" data-write hidden>
+          <section class="card" id="pin-panel" data-path="/account/pin" data-write data-sign-in hidden>
             <div class="card-body">
               <h3 class="card-title" data-i18n="pin.heading"></h3>
               <p class="text-body-secondary" data-i18n="pin.description"></p>
@@ -1235,7 +1254,7 @@
           </section>
 
           <!-- Only while the owner has auth.two_factor on; see two_factor.js. -->
-          <section class="card" id="two-factor-panel" data-path="/account/two-factor" data-write hidden>
+          <section class="card" id="two-factor-panel" data-path="/account/two-factor" data-write data-sign-in hidden>
             <div class="card-body">
               <h3 class="card-title" data-i18n="two_factor.heading"></h3>
               <p class="text-body-secondary" data-i18n="two_factor.description"></p>
@@ -1280,7 +1299,7 @@
           </section>
           <!-- The owner inside an instance has no two-factor of its own: this
                says where it is, on the owner's account on the Instances side. -->
-          <section class="card" id="two-factor-seat-panel" hidden>
+          <section class="card" id="two-factor-seat-panel" data-sign-in hidden>
             <div class="card-body">
               <h3 class="card-title" data-i18n="two_factor.heading"></h3>
               <p class="text-body-secondary mb-0" data-i18n="two_factor.seat_note"></p>
@@ -1292,7 +1311,7 @@
             select is revealed only for an admin (see keys.js) because a key can
             never carry more permission than the account that owns it.
           -->
-          <section class="card" id="api-keys-panel" data-path="/account/api-keys" hidden>
+          <section class="card" id="api-keys-panel" data-path="/account/api-keys" data-sign-in hidden>
             <div class="card-body">
               <h3 class="card-title" data-i18n="api_keys.heading"></h3>
               <p class="text-body-secondary" data-i18n="api_keys.description"></p>
@@ -1415,7 +1434,7 @@
             it. Nothing here the API keys card cannot do; it saves the reading.
             See mcp.js.
           -->
-          <section class="card" id="mcp-panel" hidden>
+          <section class="card" id="mcp-panel" data-sign-in hidden>
             <div class="card-body">
               <h3 class="card-title" data-i18n="mcp.heading"></h3>
               <p class="text-body-secondary" data-i18n="mcp.description"></p>
@@ -1481,10 +1500,20 @@
             </div>
           </section>
 
+          <!-- Links that show this account read-only to whoever holds one, with no
+               sign-in; see view_links.js. A viewer makes none, and nobody
+               looking through a view link sees this. -->
+          <section id="view-links-card" class="card" data-write data-sign-in hidden>
+            <div class="card-body">
+              <h3 class="card-title" data-i18n="view_links.heading"></h3>
+              <div id="view-links-body"></div>
+            </div>
+          </section>
+
           <!-- Every device with a live session on this account; see sessions.js.
                Folded away until opened, and remembered open or shut in this
                browser. It is only fetched while open. -->
-          <details class="card card-collapse" id="sessions-card">
+          <details class="card card-collapse" id="sessions-card" data-sign-in>
             <summary class="card-header">
               <h3 class="card-title" data-i18n="sessions.heading"></h3>
             </summary>
@@ -2147,6 +2176,28 @@
               </div>
             </div>
           </section>
+
+          <!-- One account's view links, from its View links button. See ViewLinks.showFor. -->
+          <section id="user-view-links" class="card" hidden>
+            <div class="card-body">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <h3 id="user-view-links-heading" class="card-title mb-0"></h3>
+                <button id="user-view-links-close" type="button" class="btn-close" data-i18n-attr="aria-label:nav.close"></button>
+              </div>
+              <div id="user-view-links-body" class="mt-2"></div>
+            </div>
+          </section>
+
+          <!-- One account's mirrors, from its Mirrors button. See Mirrors.showFor. -->
+          <section id="user-mirrors" class="card" hidden>
+            <div class="card-body">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <h3 id="user-mirrors-heading" class="card-title mb-0"></h3>
+                <button id="user-mirrors-close" type="button" class="btn-close" data-i18n-attr="aria-label:nav.close"></button>
+              </div>
+              <div id="user-mirrors-body" class="mt-2"></div>
+            </div>
+          </section>
         </section>
 
         <!-- One link a whole group can join through; see invites.js. -->
@@ -2580,6 +2631,8 @@
   <script src="/js/dom.js"></script>
   <script src="/js/qr.js"></script>
   <script src="/js/login_links.js"></script>
+  <script src="/js/view_links.js"></script>
+  <script src="/js/mirrors.js"></script>
   <script src="/js/i18n.js"></script>
   <script src="/js/undo.js"></script>
   <script src="/js/api.js"></script>
@@ -2624,6 +2677,7 @@
   <script src="/js/themes_editor.js"></script>
   <script src="/js/instances.js"></script>
   <script src="/js/fresh.js"></script>
+  <script src="/js/changes.js"></script>
   <script src="/js/live.js"></script>
   <script src="/js/app.js"></script>
 </body>

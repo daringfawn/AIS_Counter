@@ -231,7 +231,8 @@ const Ais = {
 
   // MATLAB is reachable: this person's helper, or this machine's own.
   canMatlab() {
-    return Boolean( this.local.matlab || this.local.helper );
+    // A viewer cannot send to MATLAB (the server refuses the POST).
+    return !App.readOnly( this.me ) && Boolean( this.local.matlab || this.local.helper );
   },
 
   // Accepted AIS from before results lived on the server (this browser's
@@ -719,6 +720,7 @@ const Ais = {
   // Mark (or unmark) the current image done by hand, for images with no AIS
   // worth accepting. Marking moves on to the next incomplete image.
   async toggleDone() {
+    if ( App.readOnly( this.me ) ) return;
     const entry = this.images[ this.index ];
     if ( !entry || !this.batch ) return;
     const marking = !this.isMarkedDone( entry );
@@ -1911,6 +1913,8 @@ const Ais = {
   async traceBody( body ) {
     const entry = this.images[ this.index ];
     if ( !entry ) return;
+    // A viewer (or a view link) may look, not trace: the server refuses it.
+    if ( App.readOnly( this.me ) ) return;
     if ( this.busy ) {
       this.queuedBody = body;
       this.lastBody = body;
@@ -2105,6 +2109,7 @@ const Ais = {
 
   // Enter / Accept: a new row, or (Edit tool) the edited trace replaced.
   async accept() {
+    if ( App.readOnly( this.me ) ) return;
     const r = this.result;
     const entry = this.images[ this.index ];
     if ( !r || !r.ok || !entry || !this.batch || this.busy ) return;
@@ -2274,7 +2279,8 @@ const Ais = {
 
   // A tool stays on until another is picked: picking it again keeps it.
   setTool( tool ) {
-    const next = tool;
+    // A viewer only looks: no tool that edits, deletes or measures (keys too).
+    const next = App.readOnly( this.me ) ? "trace" : tool;
     if ( this.editing && next !== "edit" ) this.reject();
     const was = this.tool;
     this.tool = next;
@@ -2538,7 +2544,7 @@ const Ais = {
     this.shownRows().slice().reverse().forEach( ( row ) => {
       const del = Dom.el( "button" , {
         class: "btn btn-sm btn-link text-danger p-0",
-        attrs: { title: I18n.get( "ais.reject" ) },
+        attrs: { title: I18n.get( "ais.reject" ) , "data-write": "" },
         children: [ Dom.el( "i" , { class: "bi bi-trash" } ) ],
         on: { click: () => this.deleteRow( row ) },
       } );
@@ -2589,7 +2595,7 @@ const Ais = {
   // that measures it.
   somaCell( row ) {
     const text = row.soma_um != null ? row.soma_um.toFixed( 2 ) : "—";
-    if ( !this.batch || row.batch_id !== this.batch.id ) return Dom.el( "span" , { text: text } );
+    if ( !this.batch || row.batch_id !== this.batch.id || App.readOnly( this.me ) ) return Dom.el( "span" , { text: text } );
     return Dom.el( "button" , {
       class: "btn btn-link btn-sm p-0 align-baseline" + ( row.soma_um == null ? " text-body-secondary" : "" ),
       text: text,
@@ -2619,6 +2625,7 @@ const Ais = {
 
   // Delete a saved row; the server renumbers the rest of its image 1..k.
   async deleteRow( row ) {
+    if ( App.readOnly( this.me ) ) return;
     const ref = this.refFor( row );
     await this.postDelete( row );
     this.remember( { kind: "delete" , ref: ref } );

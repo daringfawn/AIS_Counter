@@ -87,7 +87,7 @@ const Trash = {
     list.replaceChildren( ...this.entries.map( ( entry ) => {
       const buttons = [];
       if ( entry.can_restore ) {
-        buttons.push( Dom.el( "button" , { class: "btn btn-outline-primary btn-sm" , attrs: { type: "button" } ,
+        buttons.push( Dom.el( "button" , { class: "btn btn-outline-primary btn-sm" , attrs: { type: "button" , "data-write": "" } ,
           children: [ Dom.el( "i" , { class: "bi bi-arrow-counterclockwise me-1" , attrs: { "aria-hidden": "true" } } ) ,
             Dom.el( "span" , { text: I18n.get( "trash.restore" ) } ) ] ,
           on: { click: () => this.restoreEntry( entry ) } } ) );

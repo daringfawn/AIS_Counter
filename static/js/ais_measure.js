@@ -1217,7 +1217,7 @@ const AisMeasure = {
       input.addEventListener( "blur" , () => this.render() );
       input.addEventListener( "keydown" , ( event ) => { if ( event.key === "Enter" ) input.blur(); } );
       const gone = Dom.el( "button" , { class: "btn btn-outline-danger btn-sm" ,
-        attrs: { type: "button" , title: I18n.get( "ais.measure_delete_line" ) , "aria-label": I18n.get( "ais.measure_delete_line" ) } ,
+        attrs: { type: "button" , "data-write": "" , title: I18n.get( "ais.measure_delete_line" ) , "aria-label": I18n.get( "ais.measure_delete_line" ) } ,
         children: [ Dom.el( "i" , { class: "bi bi-x-lg" , attrs: { "aria-hidden": "true" } } ) ] } );
       gone.addEventListener( "click" , () => this.deleteLine( line ) );
       return Dom.el( "div" , { class: "ais-measure-line small" , children: [

@@ -213,7 +213,7 @@ const AisAuto = {
   // --- running -------------------------------------------------------------------
 
   start() {
-    if ( !Ais.batch || this.run ) return;
+    if ( !Ais.batch || this.run || App.readOnly( Ais.me ) ) return;
     const skip = Settings.autoSkipDone();
     const queue = Ais.included().filter( ( i ) => !( skip && Ais.isComplete( Ais.images[ i ] ) ) );
     if ( !queue.length ) {
@@ -837,7 +837,7 @@ const AisAuto = {
     rows.forEach( ( row ) => {
       const del = Dom.el( "button" , {
         class: "btn btn-sm btn-link text-danger p-0 ms-2",
-        attrs: { type: "button" , title: I18n.get( "ais.auto_delete" ) , "aria-label": I18n.get( "ais.auto_delete" ) },
+        attrs: { type: "button" , "data-write": "" , title: I18n.get( "ais.auto_delete" ) , "aria-label": I18n.get( "ais.auto_delete" ) },
         children: [ Dom.el( "i" , { class: "bi bi-trash" } ) ],
         on: { click: () => { this.highlight(); Ais.deleteRow( row ); } },
       } );

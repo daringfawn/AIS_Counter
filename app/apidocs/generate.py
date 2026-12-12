@@ -19,7 +19,7 @@ CONFIG = assets.CODE_ROOT / "config"
 # What the route table has that is not an API: the pages a link opens, and the
 # catch-alls.
 NOT_DOCUMENTED = {
-    "/login/{credential:path}", "/join/{credential:path}", "/i/{scope}", "/docs/{page:path}",
+    "/login/{credential:path}", "/join/{credential:path}", "/view/{credential:path}", "/i/{scope}", "/docs/{page:path}",
     "/ais/{rest:path}", "/batches/folder/{folder:int}",
     "/api/{rest:path}", "/{path:path}",
 }

@@ -52,12 +52,14 @@ from app.routes import (
     api_keys,
     auth,
     brand,
+    changes,
     invite_links,
     jobs,
     join,
     logs,
     mcp_manifest,
     meta,
+    mirrors,
     openapi,
     owner_instances,
     passwords,
@@ -67,6 +69,8 @@ from app.routes import (
     team,
     themes,
     two_factor,
+    user_data,
+    view_links,
 )
 from app.routes.api_keys import RequireAPIKeys
 from app.routes.helpers import get_config
@@ -153,12 +157,14 @@ MODULES = [
     api_keys,
     auth,
     brand,
+    changes,
     invite_links,
     jobs,
     join,
     logs,
     mcp_manifest,
     meta,
+    mirrors,
     openapi,
     owner_instances,
     passwords,
@@ -168,6 +174,8 @@ MODULES = [
     team,
     themes,
     two_factor,
+    user_data,
+    view_links,
 ]
 
 # The switches of the features that can be off while the server runs, by
@@ -294,10 +302,12 @@ def build_routes(
     """cfg is the configuration the server started with; it sets only the
     upload limit (BODY_LIMITS). The docs build the table without one."""
     routes: list[BaseRoute] = [
-        # The pages a login link and an invite link open. Opening one only
+        # The pages a login link, an invite link and a view link open. Opening one only
         # shows a page; the link is spent by the POST that page sends when the
         # person confirms. See auth.py and join.py.
         Route("/login/{credential:path}", static_server.serve_login_page),
+        # A view link's page, the same way: the POST /api/view it sends spends the link.
+        Route("/view/{credential:path}", static_server.serve_login_page),
         Route("/join/{credential:path}", static_server.serve_join_page),
         # An instance's sign-in address: the same page, with the password form
         # set to that scope (spec INST-18).

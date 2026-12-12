@@ -184,7 +184,8 @@ const AisImages = {
     const excluded = new Set( ctx.batch.excluded || [] );
     const on = [];
     const off = [];
-    ctx.entries.forEach( ( entry , i ) => {
+    // A viewer (or a view link) only looks: nothing it ticks is saved.
+    if ( !App.readOnly( Ais.me ) ) ctx.entries.forEach( ( entry , i ) => {
       if ( this.staged[ i ] && excluded.has( entry.key ) ) on.push( entry.key );
       if ( !this.staged[ i ] && !excluded.has( entry.key ) ) off.push( entry.key );
     } );

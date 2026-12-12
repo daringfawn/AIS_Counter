@@ -1167,7 +1167,7 @@ const Batches = {
       items.push( this.menuItem( "bi-palette" , I18n.get( "channels.edit" ) , () => this.editChannels( b ) ) );
     }
     // AIS saved before area and volume were measured: trace them again for it.
-    if ( b.ais ) items.push( this.menuItem( "bi-bounding-box" , I18n.get( "batches.fill_areas" ) , () => this.fillAreas( b ) ) );
+    if ( b.ais && !App.readOnly( this.me ) ) items.push( this.menuItem( "bi-bounding-box" , I18n.get( "batches.fill_areas" ) , () => this.fillAreas( b ) ) );
     if ( canChange ) {
       items.push( divider() );
       items.push( b.archived_at
@@ -1216,14 +1216,16 @@ const Batches = {
 
   card( b ) {
     const admin = this.admin();
-    const canChange = admin || Boolean( this.me && b.created_by === this.me.id );
+    // Through a view link the browser is the batch's creator, but read-only.
+    const writable = !App.readOnly( this.me );
+    const canChange = writable && ( admin || Boolean( this.me && b.created_by === this.me.id ) );
     const expanded = this.expanded.has( b.id );
     const source = b.source === "path" || b.source === "mixed" ? ( b.path || "" ) : I18n.get( "ais.uploaded" );
     const meta = [ source , I18n.get( "batches.by" ).replace( "{name}" , b.created_by_name || "?" ) ,
       new Date( b.created_at ).toLocaleString() ];
     if ( b.updated_at && b.updated_at !== b.created_at ) meta.push( I18n.get( "batches.updated" ).replace( "{ago}" , this.ago( b.updated_at ) ) );
 
-    const actions = [ this.addMenu( b ) ];
+    const actions = writable ? [ this.addMenu( b ) ] : [];
     if ( b.images ) actions.push( Dom.el( "a" , { class: "btn btn-sm btn-outline-secondary" , attrs: { href: Ais.urlFor( b , null ) } ,
       children: [ Dom.el( "i" , { class: "bi bi-box-arrow-in-right me-1" } ) , Dom.el( "span" , { text: I18n.get( "batches.open" ) } ) ] } ) );
     if ( b.images ) actions.push( Dom.el( "button" , { class: "btn btn-sm btn-outline-secondary" ,

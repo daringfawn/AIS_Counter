@@ -75,6 +75,7 @@ from datetime import timedelta
 from app.core.db import (BUCKET_AIS_BATCHES, BUCKET_AIS_FOLDERS, BUCKET_AIS_MEASUREMENTS, BUCKET_AIS_RESULTS,
                          BUCKET_AIS_TRASH, BUCKET_META, Record, Store)
 from app.models import from_iso, to_iso, utc_now
+from app.models.user_data import register_user_data_not_copied
 
 PROCESSED_SUFFIX = ".tif - Processed method 2.5.tif"
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -2512,3 +2513,17 @@ class Activity:
                     continue
                 out.setdefault(key[0], []).append({k: v for k, v in item.items() if k != "_t"})
         return out
+
+
+# What a copy or a mirror of one account takes (app/models/user_data.py,
+# mirrors.py). Everything here is the team's: batches, folders and the trash
+# are shared by every signed-in user, and a result or a measurement belongs to
+# its batch's image (created_by only says who accepted it). Copying any of it
+# into another account would duplicate the team's counts, so none of it is
+# copied or mirrored; a new person already sees all of it.
+_TEAM_DATA = "shared by the whole team: everyone signed in already sees and works on the same batches"
+register_user_data_not_copied("ais_batches", _TEAM_DATA)
+register_user_data_not_copied("ais_folders", _TEAM_DATA)
+register_user_data_not_copied("ais_results", "the team's accepted AIS on a shared batch's images, not one person's")
+register_user_data_not_copied("ais_measurements", "the team's measured lines on a shared batch's images, not one person's")
+register_user_data_not_copied("ais_trash", "what the team deleted from its shared batches and folders")
